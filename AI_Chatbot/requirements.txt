@@ -10,4 +10,5 @@ langchain-core
 langchain-community
 langchain-text-splitters
 google-genai
+pymongo[srv]
 

@@ -354,15 +354,15 @@ const Chatbot = () => {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Currently disabled. Please check back later!"
-                // disabled={isLoading}
-                disabled={true}
+                disabled={isLoading}
+                // disabled={true}
                 className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-[13px] text-red-600 outline-none placeholder:text-white/30 disabled:opacity-50"
               />
 
               <button
                 type="submit"
-                // disabled={isLoading || !message.trim()}
-                disabled={true}
+                disabled={isLoading || !message.trim()}
+                // disabled={true}
                 aria-label="Send message"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lime-300 text-[#171914] transition duration-200 hover:bg-lime-200 hover:shadow-[0_0_18px_rgba(190,242,100,0.16)] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/25 disabled:shadow-none"
               >
