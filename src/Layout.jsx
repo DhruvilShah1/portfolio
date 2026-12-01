@@ -9,7 +9,7 @@ const Layout = () => {
 
 
 useEffect(() => {
-  fetch("http://localhost:5000/track", {
+  fetch("https://portfolio-7h6t.vercel.app/track", {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
