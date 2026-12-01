@@ -16,7 +16,7 @@ app.get("/", (req, res) => {
   res.send("Tracker is running");
 });
 
-app.post("/track", async (req, res) => {
+app.post("/track", (req, res) => {
   try {
     const ip =
       req.headers["x-vercel-forwarded-for"]?.split(",")[0]?.trim() ||
@@ -26,29 +26,28 @@ app.post("/track", async (req, res) => {
 
     const userAgent = req.headers["user-agent"];
     const page = req.body.page;
-
-    // IP Geolocation
-    const response = await fetch(`https://ipapi.co/${ip}/json/`);
-
-    if (!response.ok) {
-      throw new Error(`IP API failed: ${response.status}`);
+    const city = req.headers["x-vercel-ip-city"];
+    let decodedCity = city || null;
+    if (city) {
+      try {
+        decodedCity = decodeURIComponent(city.replace(/\+/g, "%20"));
+      } catch {
+        decodedCity = city;
+      }
     }
-
-    const location = await response.json();
 
     const visitor = {
       ip,
-      city: location.city || null,
-      region: location.region || null,
-      country: location.country_name || null,
-      isp: location.org || null,
-      latitude: location.latitude || null,
-      longitude: location.longitude || null,
+      city: decodedCity,
+      region: req.headers["x-vercel-ip-country-region"] || null,
+      country: req.headers["x-vercel-ip-country"] || null,
+      isp: null,
+      latitude: req.headers["x-vercel-ip-latitude"] || null,
+      longitude: req.headers["x-vercel-ip-longitude"] || null,
       page,
       userAgent,
       time: new Date().toISOString(),
 
-      // Vercel fallback
       vercelCountry: req.headers["x-vercel-ip-country"] || null,
       vercelRegion: req.headers["x-vercel-ip-country-region"] || null
     };
