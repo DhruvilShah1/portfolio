@@ -1,25 +1,14 @@
-import { MongoClient } from "mongodb";
 import dotenv from "dotenv";
+import mongoose from "mongoose";
 
 dotenv.config();
 
-let client;
-
-export async function connectToMongoDB() {
+export const connectToMongoDB = async () => {
   const uri = process.env.MONGO_URI;
+
   if (!uri) {
     throw new Error("MONGO_URI is not configured");
   }
-
-  client = new MongoClient(uri);
-  await client.connect();
-  console.log("You successfully connected to MongoDB!");
-
-  return client.db("visitorTracker");
-}
-
-export async function disconnectFromMongoDB() {
-  if (client) {
-    await client.close();
-  }
-}
+  await mongoose.connect(uri);
+  console.log("Connected to MongoDB.");
+};

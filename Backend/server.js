@@ -4,14 +4,15 @@ import { connectToMongoDB } from "./db.js";
 import UserData from "./models/user_data.js";
 
 const app = express();
-let userData;
 
-app.use(cors({
-  origin: [
-    "http://localhost:5173",
-    "https://portfolio-five-lilac-0e55p50e8p.vercel.app"
-  ]
-}));
+app.use(
+  cors({
+    origin: [
+      "http://localhost:5173",
+      "https://portfolio-five-lilac-0e55p50e8p.vercel.app",
+    ],
+  })
+);
 
 app.use(express.json());
 
@@ -19,6 +20,29 @@ app.get("/", (req, res) => {
   res.send("Tracker is running");
 });
 
+// GET VISITORS
+app.get("/visitors", async (req, res) => {
+  try {
+    const visitors = await UserData.find({})
+      .sort({ createdAt: -1 })
+      .limit(500);
+
+    res.json({
+      success: true,
+      count: visitors.length,
+      visitors,
+    });
+  } catch (error) {
+    console.error("Fetch visitors error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
+// TRACK VISITOR
 app.post("/track", async (req, res) => {
   try {
     const headers = req.headers;
@@ -50,25 +74,32 @@ app.post("/track", async (req, res) => {
       longitude: headers["x-vercel-ip-longitude"] || null,
       page: req.body.page,
       userAgent: headers["user-agent"],
-      time: new Date().toISOString()
+      time: new Date(),
+      vercelCountry: headers["x-vercel-ip-country"] || null,
+      vercelRegion: headers["x-vercel-ip-country-region"] || null,
     };
 
-    await userData.create(visitor);
+    const savedVisitor = await UserData.create(visitor);
 
-    res.json({ success: true, visitor });
+    console.log("Visitor saved:", savedVisitor);
+
+    res.json({
+      success: true,
+      visitor: savedVisitor,
+    });
   } catch (error) {
     console.error("Tracking error:", error.message);
+
     res.status(500).json({
       success: false,
-      error: error.message
+      error: error.message,
     });
   }
 });
 
 async function startServer() {
   try {
-    const database = await connectToMongoDB();
-    userData = await UserData.initialize(database);
+    await connectToMongoDB();
 
     app.listen(5000, () => {
       console.log("Tracker running on port 5000");
