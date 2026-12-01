@@ -1,7 +1,10 @@
 import express from "express";
 import cors from "cors";
+import { connectToMongoDB } from "./db.js";
+import UserData from "./models/user_data.js";
 
 const app = express();
+let userData;
 
 app.use(cors({
   origin: [
@@ -16,7 +19,7 @@ app.get("/", (req, res) => {
   res.send("Tracker is running");
 });
 
-app.post("/track", (req, res) => {
+app.post("/track", async (req, res) => {
   try {
     const ip =
       req.headers["x-vercel-forwarded-for"]?.split(",")[0]?.trim() ||
@@ -53,6 +56,7 @@ app.post("/track", (req, res) => {
     };
 
     console.log("Visitor:", visitor);
+    await userData.create(visitor);
 
     res.json({
       success: true,
@@ -68,6 +72,18 @@ app.post("/track", (req, res) => {
   }
 });
 
-app.listen(5000, () => {
-  console.log("Tracker running on port 5000");
-});
+async function startServer() {
+  try {
+    const database = await connectToMongoDB();
+    userData = await UserData.initialize(database);
+
+    app.listen(5000, () => {
+      console.log("Tracker running on port 5000");
+    });
+  } catch (error) {
+    console.error("Failed to connect to MongoDB:", error.message);
+    process.exit(1);
+  }
+}
+
+startServer();
