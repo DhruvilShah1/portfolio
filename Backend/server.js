@@ -6,7 +6,7 @@ const app = express();
 app.use(cors({
   origin: [
     "http://localhost:5173",
-    "https://portfolio-five-lilac-0e55p50e8p.vercel.app/"
+    "https://portfolio-five-lilac-0e55p50e8p.vercel.app"
   ]
 }));
 
