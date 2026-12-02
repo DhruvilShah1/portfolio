@@ -23,7 +23,21 @@ app.get("/", (req, res) => {
   res.send("Tracker is running");
 });
 
-app.use("/api", router);
+app.use(
+  "/api",
+  async (req, res, next) => {
+    try {
+      await connectToMongoDB();
+      next();
+    } catch (error) {
+      console.error("API database connection failed:", error.message);
+      next(error);
+    }
+  },
+  router
+);
+
+export default app;
 
 // Start server
 async function startServer() {
@@ -44,4 +58,6 @@ async function startServer() {
   }
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
