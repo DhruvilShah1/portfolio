@@ -20,12 +20,26 @@ app.get("/", (req, res) => {
   res.send("Tracker is running");
 });
 
+const parseCoordinate = (value, min, max) => {
+  if (typeof value !== "string" || value.trim() === "") {
+    return null;
+  }
+
+  const coordinate = Number(value);
+  return Number.isFinite(coordinate) && coordinate >= min && coordinate <= max
+    ? coordinate
+    : null;
+};
+
 // GET VISITORS
 app.get("/visitors", async (req, res) => {
   try {
     const visitors = await UserData.find({})
       .sort({ createdAt: -1 })
-      .limit(500);
+      .limit(500)
+      .lean();
+
+    console.log("Fetched visitors:", visitors.length);
 
     res.json({
       success: true,
@@ -53,6 +67,13 @@ app.post("/track", async (req, res) => {
       headers["x-forwarded-for"]?.split(",")[0]?.trim() ||
       req.socket.remoteAddress;
 
+    if (typeof ip !== "string" || ip.trim() === "") {
+      return res.status(400).json({
+        success: false,
+        error: "Unable to determine visitor IP address",
+      });
+    }
+
     const rawCity = headers["x-vercel-ip-city"] || null;
 
     let city = rawCity;
@@ -70,9 +91,9 @@ app.post("/track", async (req, res) => {
       city,
       region: headers["x-vercel-ip-country-region"] || null,
       country: headers["x-vercel-ip-country"] || null,
-      latitude: headers["x-vercel-ip-latitude"] || null,
-      longitude: headers["x-vercel-ip-longitude"] || null,
-      page: req.body.page,
+      latitude: parseCoordinate(headers["x-vercel-ip-latitude"], -90, 90),
+      longitude: parseCoordinate(headers["x-vercel-ip-longitude"], -180, 180),
+      page: typeof req.body?.page === "string" ? req.body.page : null,
       userAgent: headers["user-agent"],
       time: new Date(),
       vercelCountry: headers["x-vercel-ip-country"] || null,
@@ -81,14 +102,12 @@ app.post("/track", async (req, res) => {
 
     const savedVisitor = await UserData.create(visitor);
 
-    console.log("Visitor saved:", savedVisitor);
-
     res.json({
       success: true,
       visitor: savedVisitor,
     });
   } catch (error) {
-    console.error("Tracking error:", error.message);
+    console.error("Tracking error:", error.message, error.errInfo?.details || "");
 
     res.status(500).json({
       success: false,

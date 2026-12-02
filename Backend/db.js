@@ -5,7 +5,7 @@ dotenv.config();
 
 export const connectToMongoDB = async () => {
   const uri = process.env.MONGO_URI;
-
+z
   if (!uri) {
     throw new Error("MONGO_URI is not configured");
   }
