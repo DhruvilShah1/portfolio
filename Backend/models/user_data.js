@@ -29,7 +29,10 @@ const userDataSchema = new mongoose.Schema(
     device: {
       browser: { type: String, default: null },
       os: { type: String, default: null },
-      type: { type: String, default: "Unknown" },
+      type: {
+        type: String,
+        default: "Unknown",
+      },
       userAgent: { type: String, default: null },
     },
 
@@ -41,6 +44,24 @@ const userDataSchema = new mongoose.Schema(
     referrer: {
       type: String,
       default: null,
+    },
+
+    // Vercel geolocation information
+    vercelCountry: {
+      type: String,
+      default: null,
+    },
+
+    vercelRegion: {
+      type: String,
+      default: null,
+    },
+
+    // Visitor timestamp
+    time: {
+      type: Date,
+      default: Date.now,
+      index: true,
     },
 
     createdAt: {

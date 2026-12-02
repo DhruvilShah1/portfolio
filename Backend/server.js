@@ -26,11 +26,27 @@ app.get("/", (req, res) => {
 
 // Get visitor IP
 function getVisitorIP(req) {
-  const forwarded = req.headers["x-forwarded-for"];
+  const headers = req.headers;
 
-  return forwarded
-    ? forwarded.split(",")[0].trim()
-    : req.socket.remoteAddress || "Unknown";
+  const ip =
+    headers["x-vercel-forwarded-for"]?.split(",")[0]?.trim() ||
+    headers["x-real-ip"]?.trim() ||
+    headers["x-forwarded-for"]?.split(",")[0]?.trim() ||
+    req.socket.remoteAddress ||
+    "Unknown";
+
+  return ip.startsWith("::ffff:") ? ip.substring(7) : ip;
+}
+
+// Decode Vercel city header
+function decodeCity(value) {
+  if (!value) return null;
+
+  try {
+    return decodeURIComponent(value.replace(/\+/g, " "));
+  } catch {
+    return value;
+  }
 }
 
 // Browser and device detection
@@ -39,6 +55,8 @@ function getDeviceInfo(userAgent = "") {
 
   const browser = ua.includes("edg/")
     ? "Edge"
+    : ua.includes("opr/")
+    ? "Opera"
     : ua.includes("chrome/")
     ? "Chrome"
     : ua.includes("firefox/")
@@ -73,71 +91,173 @@ function getDeviceInfo(userAgent = "") {
   };
 }
 
+// IP geolocation fallback
+async function getExternalLocation(ip) {
+  const providers = [
+    {
+      url: `https://ipwho.is/${encodeURIComponent(ip)}`,
+      map: (data) => ({
+        city: data.city,
+        region: data.region,
+        country: data.country,
+        countryCode: data.country_code,
+        continent: data.continent,
+        postalCode: data.postal,
+        latitude: data.latitude,
+        longitude: data.longitude,
+        timezone: data.timezone?.id,
+        isp: data.connection?.isp,
+        organization: data.connection?.org,
+      }),
+      valid: (data) => data.success === true,
+    },
+    {
+      url: `https://ipapi.co/${encodeURIComponent(ip)}/json/`,
+      map: (data) => ({
+        city: data.city,
+        region: data.region,
+        country: data.country_name,
+        countryCode: data.country_code,
+        continent: data.continent_code,
+        postalCode: data.postal,
+        latitude: data.latitude,
+        longitude: data.longitude,
+        timezone: data.timezone,
+        isp: data.org,
+        organization: data.org,
+      }),
+      valid: (data) => !data.error && Boolean(data.country_name),
+    },
+  ];
+
+  for (const provider of providers) {
+    try {
+      const response = await fetch(provider.url, {
+        signal: AbortSignal.timeout(5000),
+      });
+
+      if (!response.ok) continue;
+
+      const data = await response.json();
+
+      if (provider.valid(data)) {
+        return provider.map(data);
+      }
+    } catch (error) {
+      console.error("Geolocation provider error:", error.message);
+    }
+  }
+
+  return {};
+}
+
 // Track visitor
 app.post("/track", async (req, res) => {
   try {
-    const ip = getVisitorIP(req);
-    const userAgent = req.headers["user-agent"] || "";
+    const headers = req.headers;
 
+    // Get IP
+    const ip = getVisitorIP(req);
+
+    const userAgent = headers["user-agent"] || "";
+
+    // Vercel location headers
+    const vercelCity = decodeCity(headers["x-vercel-ip-city"]);
+
+    const vercelRegion =
+      headers["x-vercel-ip-country-region"] || null;
+
+    const vercelCountry =
+      headers["x-vercel-ip-country"] || null;
+
+    const vercelLatitude =
+      headers["x-vercel-ip-latitude"] || null;
+
+    const vercelLongitude =
+      headers["x-vercel-ip-longitude"] || null;
+
+    console.log("Visitor IP:", ip);
+    console.log("Vercel Location:", {
+      city: vercelCity,
+      region: vercelRegion,
+      country: vercelCountry,
+    });
+
+    // External geolocation fallback
     let geo = {};
 
-    // Check whether IP is public
-    const isPublicIP =
-      ip !== "Unknown" &&
-      !/^(127\.|10\.|192\.168\.|::1|::ffff:127\.|169\.254\.)/.test(ip);
-
-    if (isPublicIP) {
-      const response = await fetch(
-        `https://ipapi.co/${encodeURIComponent(ip)}/json/`
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-
-        if (!data.error) {
-          geo = data;
-        }
-      }
+    if (
+      !vercelCity ||
+      !vercelCountry ||
+      !vercelLatitude ||
+      !vercelLongitude
+    ) {
+      geo = await getExternalLocation(ip);
     }
 
+    // Prefer Vercel data when available
+    const city = vercelCity || geo.city || null;
+    const region = vercelRegion || geo.region || null;
+    const country = vercelCountry || geo.country || null;
+
+    const latitude =
+      vercelLatitude !== null
+        ? Number(vercelLatitude)
+        : geo.latitude ?? null;
+
+    const longitude =
+      vercelLongitude !== null
+        ? Number(vercelLongitude)
+        : geo.longitude ?? null;
+
+    // Save visitor
     const visitor = await UserData.create({
       ip,
 
       location: {
-        city: geo.city || null,
-        region: geo.region || null,
-        country: geo.country_name || null,
-        countryCode: geo.country_code || null,
-        continent: geo.continent_code || null,
-        postalCode: geo.postal || null,
-        latitude: geo.latitude ?? null,
-        longitude: geo.longitude ?? null,
+        city,
+        region,
+        country,
+        countryCode: geo.countryCode || null,
+        continent: geo.continent || null,
+        postalCode: geo.postalCode || null,
+        latitude: Number.isFinite(latitude) ? latitude : null,
+        longitude: Number.isFinite(longitude) ? longitude : null,
         timezone: geo.timezone || null,
       },
 
       network: {
-        isp: geo.org || null,
-        organization: geo.org || null,
+        isp: geo.isp || null,
+        organization: geo.organization || null,
       },
 
       device: getDeviceInfo(userAgent),
 
       page: req.body?.page || null,
-      referrer: req.headers.referer || null,
+
+      referrer: headers.referer || null,
+
+      // Vercel location metadata
+      vercelCountry,
+      vercelRegion,
+
+      time: new Date(),
     });
+
+    console.log("Visitor saved:", visitor);
 
     return res.status(201).json({
       success: true,
       message: "Visitor tracked successfully",
-      visitorId: visitor._id,
-      location: visitor.location,
+      visitor,
     });
+
   } catch (error) {
-    console.error("Tracking error:", error);
+    console.error("Tracking error:", error.message);
 
     return res.status(500).json({
       success: false,
-      message: "Visitor tracking failed",
+      error: error.message,
     });
   }
 });
@@ -150,8 +270,13 @@ async function startServer() {
     app.listen(5000, () => {
       console.log("Tracker running on port 5000");
     });
+
   } catch (error) {
-    console.error("Failed to connect to MongoDB:", error.message);
+    console.error(
+      "Failed to connect to MongoDB:",
+      error.message
+    );
+
     process.exit(1);
   }
 }
