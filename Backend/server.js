@@ -4,6 +4,18 @@ import { connectToMongoDB } from "./db.js";
 import UserData from "./models/user_data.js";
 
 const app = express();
+let databaseConnection;
+
+const ensureDatabaseConnection = () => {
+  if (!databaseConnection) {
+    databaseConnection = connectToMongoDB().catch((error) => {
+      databaseConnection = null;
+      throw error;
+    });
+  }
+
+  return databaseConnection;
+};
 
 app.use(
   cors({
@@ -15,6 +27,23 @@ app.use(
 );
 
 app.use(express.json());
+
+app.use(async (req, res, next) => {
+  if (req.method === "OPTIONS") {
+    return next();
+  }
+
+  try {
+    await ensureDatabaseConnection();
+    next();
+  } catch (error) {
+    console.error("Failed to connect to MongoDB:", error.message);
+    res.status(500).json({
+      success: false,
+      error: "Database unavailable",
+    });
+  }
+});
 
 app.get("/", (req, res) => {
   res.send("Tracker is running");
@@ -118,7 +147,7 @@ app.post("/track", async (req, res) => {
 
 async function startServer() {
   try {
-    await connectToMongoDB();
+    await ensureDatabaseConnection();
 
     app.listen(5000, () => {
       console.log("Tracker running on port 5000");
@@ -129,4 +158,8 @@ async function startServer() {
   }
 }
 
-startServer();
+export default app;
+
+if (!process.env.VERCEL) {
+  startServer();
+}
