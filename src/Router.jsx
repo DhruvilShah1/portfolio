@@ -8,7 +8,6 @@ import Services from './Services'
 import Contact from './Contact'
 import AISettings from './AISettings'
 import Certifications from './Certifications'
-import VisitorTracker from './Admin/VisitorTracker'
 
 const Router = () => {
   return (
@@ -26,7 +25,7 @@ const Router = () => {
 
                   </Route>
 
-                  <Route path="/settings" element={<VisitorTracker />} />
+                  {/* <Route path="/settings" element={<VisitorTracker />} /> */}
 
 </Routes>
   )

@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const userDataSchema = new mongoose.Schema(
