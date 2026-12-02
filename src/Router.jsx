@@ -8,6 +8,9 @@ import Services from './Services'
 import Contact from './Contact'
 import AISettings from './AISettings'
 import Certifications from './Certifications'
+import ProtectedRoute from './components/ProtectedRoute'
+import VisitorTracker from './Admin/VisitorTracker'
+import Login from './Admin/login'
 
 const Router = () => {
   return (
@@ -24,6 +27,14 @@ const Router = () => {
 
 
                   </Route>
+
+                <Route path="/login" element={<Login />} />
+
+                     <Route element={<ProtectedRoute />}>
+                    <Route
+                        path="/visitor"
+                        element={<VisitorTracker />} />
+                </Route>
 
                   {/* <Route path="/settings" element={<VisitorTracker />} /> */}
 

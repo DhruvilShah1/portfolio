@@ -12,7 +12,7 @@ app.use(
       "https://portfolio-five-lilac-0e55p50e8p.vercel.app",
     ],
     methods: ["GET", "POST", "OPTIONS"],
-    allowedHeaders: ["Content-Type"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 
