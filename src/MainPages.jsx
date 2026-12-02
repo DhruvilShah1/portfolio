@@ -6,7 +6,7 @@ import { AboutMe } from './AboutMe'
 const MainPages = () => {
 
   useEffect(() => {
-  fetch("https://portfolio-7h6t.vercel.app/track", {
+  fetch(`${import.meta.env.VITE_BACKEND_URL}/api/track`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
