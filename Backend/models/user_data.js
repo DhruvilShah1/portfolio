@@ -1,115 +1,70 @@
-
 import mongoose from "mongoose";
 
 const userDataSchema = new mongoose.Schema(
+  {
+    ip: {
+      type: String,
+      required: true,
+    },
 
-{
-  $jsonSchema: {
-    bsonType: "object",
+    city: {
+      type: String,
+      default: null,
+    },
 
-    required: [
-      "ip",
-      "time",
-      "createdAt",
-      "updatedAt"
-    ],
+    region: {
+      type: String,
+      default: null,
+    },
 
-    additionalProperties: false,
+    country: {
+      type: String,
+      default: null,
+    },
 
-    properties: {
-      _id: {
-        bsonType: "objectId"
-      },
+    isp: {
+      type: String,
+      default: null,
+    },
 
-      ip: {
-        bsonType: "string"
-      },
+    latitude: {
+      type: Number,
+      default: null,
+    },
 
-      city: {
-        bsonType: ["string", "null"]
-      },
+    longitude: {
+      type: Number,
+      default: null,
+    },
 
-      region: {
-        bsonType: ["string", "null"]
-      },
+    page: {
+      type: String,
+      default: null,
+    },
 
-      country: {
-        bsonType: ["string", "null"]
-      },
+    userAgent: {
+      type: String,
+      default: null,
+    },
 
-      isp: {
-        bsonType: ["string", "null"]
-      },
+    time: {
+      type: Date,
+      default: Date.now,
+    },
 
-      latitude: {
-        bsonType: [
-          "double",
-          "int",
-          "long",
-          "decimal",
-          "null"
-        ]
-      },
+    vercelCountry: {
+      type: String,
+      default: null,
+    },
 
-      longitude: {
-        bsonType: [
-          "double",
-          "int",
-          "long",
-          "decimal",
-          "null"
-        ]
-      },
-
-      page: {
-        bsonType: ["string", "null"]
-      },
-
-      userAgent: {
-        bsonType: ["string", "null"]
-      },
-
-      time: {
-        bsonType: "date"
-      },
-
-      vercelCountry: {
-        bsonType: ["string", "null"]
-      },
-
-      vercelRegion: {
-        bsonType: ["string", "null"]
-      },
-
-      createdAt: {
-        bsonType: "date"
-      },
-
-      updatedAt: {
-        bsonType: "date"
-      }
-    }
+    vercelRegion: {
+      type: String,
+      default: null,
+    },
+  },
+  {
+    timestamps: true,
   }
-}
-
 );
 
-// ========================================
-// INDEXES
-// ========================================
-
-// Faster latest visitor queries
-userDataSchema.index({ createdAt: -1 });
-
-// Optional location filtering
-userDataSchema.index({
-  country: 1,
-  region: 1,
-});
-
-const UserData = mongoose.model(
-  "UserData",
-  userDataSchema
-);
-
-export default UserData;
+export default mongoose.model("UserData", userDataSchema, "user_data");
