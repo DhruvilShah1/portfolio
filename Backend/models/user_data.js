@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const userDataSchema = new mongoose.Schema(
@@ -5,36 +6,31 @@ const userDataSchema = new mongoose.Schema(
     ip: {
       type: String,
       required: true,
+      index: true,
     },
 
-    city: {
-      type: String,
-      default: null,
+    location: {
+      city: { type: String, default: null },
+      region: { type: String, default: null },
+      country: { type: String, default: null },
+      countryCode: { type: String, default: null },
+      continent: { type: String, default: null },
+      postalCode: { type: String, default: null },
+      latitude: { type: Number, default: null },
+      longitude: { type: Number, default: null },
+      timezone: { type: String, default: null },
     },
 
-    region: {
-      type: String,
-      default: null,
+    network: {
+      isp: { type: String, default: null },
+      organization: { type: String, default: null },
     },
 
-    country: {
-      type: String,
-      default: null,
-    },
-
-    isp: {
-      type: String,
-      default: null,
-    },
-
-    latitude: {
-      type: Number,
-      default: null,
-    },
-
-    longitude: {
-      type: Number,
-      default: null,
+    device: {
+      browser: { type: String, default: null },
+      os: { type: String, default: null },
+      type: { type: String, default: "Unknown" },
+      userAgent: { type: String, default: null },
     },
 
     page: {
@@ -42,29 +38,22 @@ const userDataSchema = new mongoose.Schema(
       default: null,
     },
 
-    userAgent: {
+    referrer: {
       type: String,
       default: null,
     },
 
-    time: {
+    createdAt: {
       type: Date,
       default: Date.now,
-    },
-
-    vercelCountry: {
-      type: String,
-      default: null,
-    },
-
-    vercelRegion: {
-      type: String,
-      default: null,
+      index: true,
     },
   },
   {
-    timestamps: true,
+    collection: "user_data",
+    versionKey: false,
   }
 );
 
-export default mongoose.model("UserData", userDataSchema, "user_data");
+export default mongoose.models.UserData ||
+  mongoose.model("UserData", userDataSchema);

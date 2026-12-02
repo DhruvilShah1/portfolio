@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import { connectToMongoDB } from "./db.js";
@@ -11,98 +12,137 @@ app.use(
       "http://localhost:5173",
       "https://portfolio-five-lilac-0e55p50e8p.vercel.app",
     ],
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type"],
   })
 );
 
 app.use(express.json());
 
+// Health check
 app.get("/", (req, res) => {
   res.send("Tracker is running");
 });
 
-// GET VISITORS
-app.get("/visitors", async (req, res) => {
-  try {
-    const visitors = await UserData.find({})
-      .sort({ createdAt: -1 })
-      .limit(500);
+// Get visitor IP
+function getVisitorIP(req) {
+  const forwarded = req.headers["x-forwarded-for"];
 
-    res.json({
+  return forwarded
+    ? forwarded.split(",")[0].trim()
+    : req.socket.remoteAddress || "Unknown";
+}
+
+// Browser and device detection
+function getDeviceInfo(userAgent = "") {
+  const ua = userAgent.toLowerCase();
+
+  const browser = ua.includes("edg/")
+    ? "Edge"
+    : ua.includes("chrome/")
+    ? "Chrome"
+    : ua.includes("firefox/")
+    ? "Firefox"
+    : ua.includes("safari/")
+    ? "Safari"
+    : "Unknown";
+
+  const os = ua.includes("windows")
+    ? "Windows"
+    : ua.includes("android")
+    ? "Android"
+    : ua.includes("iphone") || ua.includes("ipad")
+    ? "iOS"
+    : ua.includes("mac os")
+    ? "macOS"
+    : ua.includes("linux")
+    ? "Linux"
+    : "Unknown";
+
+  const type = /ipad|tablet/i.test(ua)
+    ? "Tablet"
+    : /mobile|android|iphone/i.test(ua)
+    ? "Mobile"
+    : "Desktop";
+
+  return {
+    browser,
+    os,
+    type,
+    userAgent,
+  };
+}
+
+// Track visitor
+app.post("/track", async (req, res) => {
+  try {
+    const ip = getVisitorIP(req);
+    const userAgent = req.headers["user-agent"] || "";
+
+    let geo = {};
+
+    // Check whether IP is public
+    const isPublicIP =
+      ip !== "Unknown" &&
+      !/^(127\.|10\.|192\.168\.|::1|::ffff:127\.|169\.254\.)/.test(ip);
+
+    if (isPublicIP) {
+      const response = await fetch(
+        `https://ipapi.co/${encodeURIComponent(ip)}/json/`
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+
+        if (!data.error) {
+          geo = data;
+        }
+      }
+    }
+
+    const visitor = await UserData.create({
+      ip,
+
+      location: {
+        city: geo.city || null,
+        region: geo.region || null,
+        country: geo.country_name || null,
+        countryCode: geo.country_code || null,
+        continent: geo.continent_code || null,
+        postalCode: geo.postal || null,
+        latitude: geo.latitude ?? null,
+        longitude: geo.longitude ?? null,
+        timezone: geo.timezone || null,
+      },
+
+      network: {
+        isp: geo.org || null,
+        organization: geo.org || null,
+      },
+
+      device: getDeviceInfo(userAgent),
+
+      page: req.body?.page || null,
+      referrer: req.headers.referer || null,
+    });
+
+    return res.status(201).json({
       success: true,
-      count: visitors.length,
-      visitors,
+      message: "Visitor tracked successfully",
+      visitorId: visitor._id,
+      location: visitor.location,
     });
   } catch (error) {
-    console.error("Fetch visitors error:", error.message);
+    console.error("Tracking error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      error: error.message,
+      message: "Visitor tracking failed",
     });
   }
 });
 
-// TRACK VISITOR
-app.post("/track", async (req, res) => {
-  try {
-    const headers = req.headers;
-
-    const ip =
-      headers["x-vercel-forwarded-for"]?.split(",")[0]?.trim() ||
-      headers["x-real-ip"]?.trim() ||
-      headers["x-forwarded-for"]?.split(",")[0]?.trim() ||
-      req.socket.remoteAddress;
-
-    const rawCity = headers["x-vercel-ip-city"] || null;
-
-    let city = rawCity;
-
-    if (rawCity) {
-      try {
-        city = decodeURIComponent(rawCity.replace(/\+/g, " "));
-      } catch {
-        city = rawCity;
-      }
-    }
-
-    const visitor = {
-      ip,
-      city,
-      region: headers["x-vercel-ip-country-region"] || null,
-      country: headers["x-vercel-ip-country"] || null,
-      latitude: headers["x-vercel-ip-latitude"] || null,
-      longitude: headers["x-vercel-ip-longitude"] || null,
-      page: req.body.page,
-      userAgent: headers["user-agent"],
-      time: new Date(),
-      vercelCountry: headers["x-vercel-ip-country"] || null,
-      vercelRegion: headers["x-vercel-ip-country-region"] || null,
-    };
-
-    const savedVisitor = await UserData.create(visitor);
-
-    console.log("Visitor saved:", savedVisitor);
-
-    res.json({
-      success: true,
-      visitor: savedVisitor,
-    });
- } catch (error) {
-  console.error("Tracking error:", error.message);
-
-  console.dir(
-    error.errInfo?.details || error,
-    { depth: null }
-  );
-
-  return res.status(500).json({
-    success: false,
-    message: "Failed to track visitor",
-    details: error.errInfo?.details || null,
-  });
-}
-});
-
+// Start server
 async function startServer() {
   try {
     await connectToMongoDB();

@@ -9,6 +9,10 @@ export const connectToMongoDB = async () => {
   if (!uri) {
     throw new Error("MONGO_URI is not configured");
   }
-  await mongoose.connect(uri);
+
+  await mongoose.connect(uri, {
+    dbName: "Visitor",
+  });
+
   console.log("Connected to MongoDB.");
 };
