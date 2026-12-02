@@ -36,7 +36,6 @@ const Router = () => {
                         element={<VisitorTracker />} />
                 </Route>
 
-                  {/* <Route path="/settings" element={<VisitorTracker />} /> */}
 
 </Routes>
   )
