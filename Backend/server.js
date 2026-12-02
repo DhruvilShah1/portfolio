@@ -64,7 +64,7 @@ const parseCoordinate = (value, min, max) => {
 app.get("/visitors", async (req, res) => {
   try {
     const visitors = await UserData.find({})
-      .sort({ time: -1 })
+      .sort({ createdAt: -1 })
       .limit(500)
       .lean();
 
