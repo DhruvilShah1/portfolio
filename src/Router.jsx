@@ -6,7 +6,6 @@ import Project from './Project'
 import Experience from './Experience'
 import Services from './Services'
 import Contact from './Contact'
-import VideoMonitor from './VideoMonitor'
 import AISettings from './AISettings'
 import Certifications from './Certifications'
 
