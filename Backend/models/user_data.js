@@ -2,96 +2,96 @@
 import mongoose from "mongoose";
 
 const userDataSchema = new mongoose.Schema(
-  {
-    // Visitor IP address
-    ip: {
-      type: String,
-      required: true,
-      trim: true,
-      maxlength: 100,
-    },
 
-    // Geolocation information
-    city: {
-      type: String,
-      default: null,
-      trim: true,
-      maxlength: 150,
-    },
+{
+  $jsonSchema: {
+    bsonType: "object",
 
-    region: {
-      type: String,
-      default: null,
-      trim: true,
-      maxlength: 150,
-    },
+    required: [
+      "ip",
+      "time",
+      "createdAt",
+      "updatedAt"
+    ],
 
-    country: {
-      type: String,
-      default: null,
-      trim: true,
-      maxlength: 100,
-    },
+    additionalProperties: false,
 
-    // Internet Service Provider
-    isp: {
-      type: String,
-      default: null,
-      trim: true,
-      maxlength: 200,
-    },
+    properties: {
+      _id: {
+        bsonType: "objectId"
+      },
 
-    // Geographic coordinates
-    latitude: {
-      type: Number,
-      default: null,
-      min: -90,
-      max: 90,
-    },
+      ip: {
+        bsonType: "string"
+      },
 
-    longitude: {
-      type: Number,
-      default: null,
-      min: -180,
-      max: 180,
-    },
+      city: {
+        bsonType: ["string", "null"]
+      },
 
-    // Visited page
-    page: {
-      type: String,
-      default: null,
-      maxlength: 2048,
-    },
+      region: {
+        bsonType: ["string", "null"]
+      },
 
-    // Browser and device information
-    userAgent: {
-      type: String,
-      default: null,
-      maxlength: 1000,
-    },
+      country: {
+        bsonType: ["string", "null"]
+      },
 
-    // Visitor tracking time
-    time: {
-      type: Date,
-      default: Date.now,
-    },
+      isp: {
+        bsonType: ["string", "null"]
+      },
 
-    // Vercel geolocation information
-    vercelCountry: {
-      type: String,
-      default: null,
-    },
+      latitude: {
+        bsonType: [
+          "double",
+          "int",
+          "long",
+          "decimal",
+          "null"
+        ]
+      },
 
-    vercelRegion: {
-      type: String,
-      default: null,
-    },
-  },
-  {
-    timestamps: true,
-    versionKey: false,
-    collection: "user_data",
+      longitude: {
+        bsonType: [
+          "double",
+          "int",
+          "long",
+          "decimal",
+          "null"
+        ]
+      },
+
+      page: {
+        bsonType: ["string", "null"]
+      },
+
+      userAgent: {
+        bsonType: ["string", "null"]
+      },
+
+      time: {
+        bsonType: "date"
+      },
+
+      vercelCountry: {
+        bsonType: ["string", "null"]
+      },
+
+      vercelRegion: {
+        bsonType: ["string", "null"]
+      },
+
+      createdAt: {
+        bsonType: "date"
+      },
+
+      updatedAt: {
+        bsonType: "date"
+      }
+    }
   }
+}
+
 );
 
 // ========================================
