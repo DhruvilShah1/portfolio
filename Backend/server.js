@@ -87,14 +87,20 @@ app.post("/track", async (req, res) => {
       success: true,
       visitor: savedVisitor,
     });
-  } catch (error) {
-    console.error("Tracking error:", error.message);
+ } catch (error) {
+  console.error("Tracking error:", error.message);
 
-    res.status(500).json({
-      success: false,
-      error: error.message,
-    });
-  }
+  console.dir(
+    error.errInfo?.details || error,
+    { depth: null }
+  );
+
+  return res.status(500).json({
+    success: false,
+    message: "Failed to track visitor",
+    details: error.errInfo?.details || null,
+  });
+}
 });
 
 async function startServer() {
